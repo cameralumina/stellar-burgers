@@ -1,4 +1,4 @@
-import { AppHeader, IngredientDetails, OrderInfo } from '@components';
+import { AppHeader, IngredientDetails, Modal, OrderInfo } from '@components';
 import {
   ConstructorPage,
   Feed,
@@ -10,26 +10,68 @@ import {
   Register,
   ResetPassword,
 } from '@pages';
-import { Route, Routes } from 'react-router-dom';
+import { fetchIngredients } from '@slices/ingredientsSlice';
+import { useEffect } from 'react';
+import { matchPath, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
 
 import { ProtectedRoute } from '@components/protected-route';
+import { useDispatch } from '@services/store';
+
+import type { Location } from 'react-router-dom';
 
 import '../../index.css';
 
 import styles from './app.module.css';
 
+type ModalLocationState = {
+  background?: Location;
+};
+
 const App = (): React.JSX.Element => {
+  const location = useLocation();
+  const navigate = useNavigate();
+
   // TODO: Получить состояние авторизации из Redux.
   const authStatus = {
     isAuthChecked: true,
     isAuthenticated: false,
   };
 
+  const locationState = location.state as ModalLocationState | null;
+
+  const isPrivateOrderRoute =
+    matchPath('/profile/orders/:number', location.pathname) !== null;
+
+  const canOpenPrivateOrder = authStatus.isAuthChecked && authStatus.isAuthenticated;
+
+  const backgroundLocation =
+    isPrivateOrderRoute && !canOpenPrivateOrder ? undefined : locationState?.background;
+
+  const orderRoute =
+    matchPath('/feed/:number', location.pathname) ??
+    matchPath('/profile/orders/:number', location.pathname);
+
+  const orderNumber = orderRoute?.params.number;
+
+  const orderTitle = orderNumber
+    ? `#${orderNumber.padStart(6, '0')}`
+    : 'Информация о заказе';
+
+  const handleModalClose = (): void => {
+    void navigate(-1);
+  };
+
+  const dispatch = useDispatch();
+
+  useEffect(() => {
+    void dispatch(fetchIngredients());
+  }, [dispatch]);
+
   return (
     <div className={styles.app}>
       <AppHeader />
 
-      <Routes>
+      <Routes location={backgroundLocation ?? location}>
         <Route path="/" element={<ConstructorPage />} />
         <Route path="/feed" element={<Feed />} />
 
@@ -48,6 +90,9 @@ const App = (): React.JSX.Element => {
             path="/profile/orders/:number"
             element={
               <main className={styles.detailPageWrap}>
+                <h2 className={`${styles.detailHeader} text text_type_digits-default`}>
+                  {orderTitle}
+                </h2>
                 <OrderInfo />
               </main>
             }
@@ -58,6 +103,9 @@ const App = (): React.JSX.Element => {
           path="/ingredients/:id"
           element={
             <main className={styles.detailPageWrap}>
+              <h2 className={`${styles.detailHeader} text text_type_main-large`}>
+                Детали ингредиента
+              </h2>
               <IngredientDetails />
             </main>
           }
@@ -67,6 +115,9 @@ const App = (): React.JSX.Element => {
           path="/feed/:number"
           element={
             <main className={styles.detailPageWrap}>
+              <h2 className={`${styles.detailHeader} text text_type_digits-default`}>
+                {orderTitle}
+              </h2>
               <OrderInfo />
             </main>
           }
@@ -74,6 +125,39 @@ const App = (): React.JSX.Element => {
 
         <Route path="*" element={<NotFound404 />} />
       </Routes>
+
+      {backgroundLocation && (
+        <Routes>
+          <Route
+            path="/ingredients/:id"
+            element={
+              <Modal title="Детали ингредиента" onClose={handleModalClose}>
+                <IngredientDetails />
+              </Modal>
+            }
+          />
+
+          <Route
+            path="/feed/:number"
+            element={
+              <Modal title={orderTitle} onClose={handleModalClose}>
+                <OrderInfo />
+              </Modal>
+            }
+          />
+
+          <Route element={<ProtectedRoute {...authStatus} />}>
+            <Route
+              path="/profile/orders/:number"
+              element={
+                <Modal title={orderTitle} onClose={handleModalClose}>
+                  <OrderInfo />
+                </Modal>
+              }
+            />
+          </Route>
+        </Routes>
+      )}
     </div>
   );
 };

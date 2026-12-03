@@ -1,35 +1,39 @@
+import {
+  selectBurgerConstructor,
+  selectConstructorPrice,
+} from '@selectors/constructorSelectors';
 import { BurgerConstructorUI } from '@ui';
-import { useMemo } from 'react';
+import { useLocation, useNavigate } from 'react-router-dom';
 
-import type { TConstructorIngredient, TConstructorState, TOrder } from '@utils-types';
+import { useSelector } from '@services/store';
 
-export const BurgerConstructor = (): React.JSX.Element | null => {
-  /** TODO: Взять переменные constructorItems, orderRequest и orderModalData из стора */
-  const constructorItems: TConstructorState = {
-    bun: null,
-    ingredients: [],
-  };
+import type { TOrder } from '@utils-types';
+
+export const BurgerConstructor = (): React.JSX.Element => {
+  const constructorItems = useSelector(selectBurgerConstructor);
+  const price = useSelector(selectConstructorPrice);
+
+  const location = useLocation();
+  const navigate = useNavigate();
+
+  // TODO: Получить данные заказа из Redux.
   const orderRequest = false;
   const orderModalData: TOrder | null = null;
 
   const onOrderClick = (): void => {
-    if (!constructorItems.bun || orderRequest) return;
-    // TODO: Оформить заказ
+    if (!constructorItems.bun || orderRequest) {
+      return;
+    }
+
+    // TODO: Проверять реальную авторизацию и оформлять заказ.
+    void navigate('/login', {
+      state: { from: location },
+    });
   };
 
   const closeOrderModal = (): void => {
-    // TODO: Закрыть модальное окно и сбросить заказ
+    // TODO: Сбросить данные оформленного заказа.
   };
-
-  const price = useMemo(
-    () =>
-      (constructorItems.bun ? constructorItems.bun.price * 2 : 0) +
-      constructorItems.ingredients.reduce(
-        (s: number, v: TConstructorIngredient) => s + v.price,
-        0
-      ),
-    [constructorItems]
-  );
 
   return (
     <BurgerConstructorUI
