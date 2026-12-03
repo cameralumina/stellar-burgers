@@ -1,19 +1,73 @@
+import {
+  selectIngredientsStatus,
+  selectIngredientsError,
+} from '@selectors/ingredientsSelectors';
+import { selectFeed } from '@selectors/ordersSelectors';
+import { fetchFeed } from '@slices/feedSlice';
+import { fetchIngredients } from '@slices/ingredientsSlice';
 import { Preloader } from '@ui';
 import { FeedUI } from '@ui-pages';
+import { useEffect } from 'react';
 
-import type { TOrder } from '@utils-types';
+import { ORDERS_REFRESH_INTERVAL_MS } from '@services/ordersConfig';
+import { useDispatch, useSelector } from '@services/store';
 
 export const Feed = (): React.JSX.Element => {
-  // TODO: Взять переменную из стора
-  const orders: TOrder[] = [];
+  const dispatch = useDispatch();
+  const feed = useSelector(selectFeed);
+  const ingredientsStatus = useSelector(selectIngredientsStatus);
+  const ingredientsError = useSelector(selectIngredientsError);
+
+  useEffect(() => {
+    void dispatch(fetchFeed());
+
+    const intervalId = window.setInterval(() => {
+      void dispatch(fetchFeed());
+    }, ORDERS_REFRESH_INTERVAL_MS);
+
+    return (): void => {
+      window.clearInterval(intervalId);
+    };
+  }, [dispatch]);
 
   const handleGetFeeds = (): void => {
-    // TODO: Запросить ленту заказов
+    if (ingredientsStatus === 'failed') {
+      void dispatch(fetchIngredients());
+    }
+    void dispatch(fetchFeed());
   };
 
-  if (!orders.length) {
+  const error = ingredientsStatus === 'failed' ? ingredientsError : feed.error;
+
+  if (ingredientsStatus === 'failed' || (!feed.hasLoaded && error)) {
+    return (
+      <main>
+        <p role="alert" className="text text_type_main-default mb-4">
+          {error}
+        </p>
+        <button type="button" onClick={handleGetFeeds}>
+          Повторить запрос
+        </button>
+      </main>
+    );
+  }
+
+  if (
+    !feed.hasLoaded ||
+    ingredientsStatus === 'idle' ||
+    ingredientsStatus === 'loading'
+  ) {
     return <Preloader />;
   }
 
-  return <FeedUI orders={orders} handleGetFeeds={handleGetFeeds} />;
+  return (
+    <>
+      {feed.error && (
+        <p role="alert" className="text text_type_main-default">
+          {feed.error}
+        </p>
+      )}
+      <FeedUI orders={feed.orders} handleGetFeeds={handleGetFeeds} />
+    </>
+  );
 };

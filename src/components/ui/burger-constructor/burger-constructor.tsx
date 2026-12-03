@@ -16,6 +16,7 @@ export const BurgerConstructorUI = ({
   orderRequest,
   price,
   orderModalData,
+  orderError,
   onOrderClick,
   closeOrderModal,
 }: BurgerConstructorUIProps): React.JSX.Element => (
@@ -91,6 +92,14 @@ export const BurgerConstructorUI = ({
     {orderModalData && (
       <Modal onClose={closeOrderModal} title={orderRequest ? 'Оформляем заказ...' : ''}>
         <OrderDetailsUI orderNumber={orderModalData.number} />
+      </Modal>
+    )}
+
+    {orderError && (
+      <Modal title="Не удалось оформить заказ" onClose={closeOrderModal}>
+        <p role="alert" className="text text_type_main-default">
+          {orderError}
+        </p>
       </Modal>
     )}
   </section>

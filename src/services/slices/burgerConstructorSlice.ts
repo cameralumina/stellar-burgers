@@ -1,5 +1,7 @@
 import { createSlice, nanoid } from '@reduxjs/toolkit';
 
+import { createOrder } from './orderSlice';
+
 import type { PayloadAction } from '@reduxjs/toolkit';
 import type {
   TConstructorIngredient,
@@ -59,7 +61,6 @@ const burgerConstructorSlice = createSlice({
       }
 
       const [ingredient] = state.ingredients.splice(fromIndex, 1);
-
       state.ingredients.splice(toIndex, 0, ingredient);
     },
 
@@ -67,6 +68,12 @@ const burgerConstructorSlice = createSlice({
       state.bun = null;
       state.ingredients = [];
     },
+  },
+  extraReducers: (builder) => {
+    builder.addCase(createOrder.fulfilled, (state) => {
+      state.bun = null;
+      state.ingredients = [];
+    });
   },
 });
 
