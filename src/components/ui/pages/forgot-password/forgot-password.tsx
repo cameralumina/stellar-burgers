@@ -1,5 +1,6 @@
 import { Input, Button } from '@krgaa/react-developer-burger-ui-components';
-import { Link } from 'react-router-dom';
+
+import { AuthLink as Link } from '@components/auth-link/auth-link';
 
 import type { PageUIProps } from '@ui-pages/common-type';
 

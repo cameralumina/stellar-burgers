@@ -10,12 +10,14 @@ import {
   Register,
   ResetPassword,
 } from '@pages';
+import { selectIsAuthChecked, selectIsAuthenticated } from '@selectors/userSelectors';
 import { fetchIngredients } from '@slices/ingredientsSlice';
+import { checkAuth } from '@slices/userSlice';
 import { useEffect } from 'react';
 import { matchPath, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
 
 import { ProtectedRoute } from '@components/protected-route';
-import { useDispatch } from '@services/store';
+import { useDispatch, useSelector } from '@services/store';
 
 import type { Location } from 'react-router-dom';
 
@@ -28,13 +30,16 @@ type ModalLocationState = {
 };
 
 const App = (): React.JSX.Element => {
+  const dispatch = useDispatch();
   const location = useLocation();
   const navigate = useNavigate();
 
-  // TODO: Получить состояние авторизации из Redux.
+  const isAuthChecked = useSelector(selectIsAuthChecked);
+  const isAuthenticated = useSelector(selectIsAuthenticated);
+
   const authStatus = {
-    isAuthChecked: true,
-    isAuthenticated: false,
+    isAuthChecked,
+    isAuthenticated,
   };
 
   const locationState = location.state as ModalLocationState | null;
@@ -42,7 +47,7 @@ const App = (): React.JSX.Element => {
   const isPrivateOrderRoute =
     matchPath('/profile/orders/:number', location.pathname) !== null;
 
-  const canOpenPrivateOrder = authStatus.isAuthChecked && authStatus.isAuthenticated;
+  const canOpenPrivateOrder = isAuthChecked && isAuthenticated;
 
   const backgroundLocation =
     isPrivateOrderRoute && !canOpenPrivateOrder ? undefined : locationState?.background;
@@ -61,10 +66,9 @@ const App = (): React.JSX.Element => {
     void navigate(-1);
   };
 
-  const dispatch = useDispatch();
-
   useEffect(() => {
     void dispatch(fetchIngredients());
+    void dispatch(checkAuth());
   }, [dispatch]);
 
   return (

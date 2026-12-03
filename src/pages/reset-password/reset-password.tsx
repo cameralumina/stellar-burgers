@@ -1,31 +1,51 @@
 import { resetPasswordApi } from '@api';
 import { ResetPasswordUI } from '@ui-pages';
-import { type SyntheticEvent, useEffect, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useEffect, useState } from 'react';
+import { useLocation, useNavigate } from 'react-router-dom';
+
+import type { SyntheticEvent } from 'react';
 
 export const ResetPassword = (): React.JSX.Element => {
   const navigate = useNavigate();
+  const location = useLocation();
+  const locationState: unknown = location.state;
+
   const [password, setPassword] = useState('');
   const [token, setToken] = useState('');
   const [error, setError] = useState<Error | null>(null);
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
-  const handleSubmit = (e: SyntheticEvent): void => {
-    e.preventDefault();
+  const handleSubmit = (event: SyntheticEvent): void => {
+    event.preventDefault();
+
+    if (isSubmitting) {
+      return;
+    }
 
     setError(null);
+    setIsSubmitting(true);
+
     void resetPasswordApi({ password, token })
       .then(() => {
         localStorage.removeItem('resetPassword');
-        void navigate('/login');
+
+        void navigate('/login', {
+          replace: true,
+          state: locationState,
+        });
       })
-      .catch((err: Error) => setError(err));
+      .catch((err: Error) => setError(err))
+      .finally(() => setIsSubmitting(false));
   };
 
   useEffect(() => {
     if (!localStorage.getItem('resetPassword')) {
-      void navigate('/forgot-password', { replace: true });
+      void navigate('/forgot-password', {
+        replace: true,
+        state: locationState,
+      });
     }
-  }, [navigate]);
+  }, [navigate, locationState]);
 
   return (
     <ResetPasswordUI
