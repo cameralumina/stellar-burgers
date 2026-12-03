@@ -13,6 +13,7 @@ import {
 import { selectIsAuthChecked, selectIsAuthenticated } from '@selectors/userSelectors';
 import { fetchIngredients } from '@slices/ingredientsSlice';
 import { checkAuth } from '@slices/userSlice';
+import { clsx } from 'clsx';
 import { useEffect } from 'react';
 import { matchPath, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
 
@@ -94,7 +95,9 @@ const App = (): React.JSX.Element => {
             path="/profile/orders/:number"
             element={
               <main className={styles.detailPageWrap}>
-                <h2 className={`${styles.detailHeader} text text_type_digits-default`}>
+                <h2
+                  className={clsx(styles.detailHeader, 'text text_type_digits-default')}
+                >
                   {orderTitle}
                 </h2>
                 <OrderInfo />
@@ -107,7 +110,7 @@ const App = (): React.JSX.Element => {
           path="/ingredients/:id"
           element={
             <main className={styles.detailPageWrap}>
-              <h2 className={`${styles.detailHeader} text text_type_main-large`}>
+              <h2 className={clsx(styles.detailHeader, 'text text_type_main-large')}>
                 Детали ингредиента
               </h2>
               <IngredientDetails />
@@ -119,7 +122,7 @@ const App = (): React.JSX.Element => {
           path="/feed/:number"
           element={
             <main className={styles.detailPageWrap}>
-              <h2 className={`${styles.detailHeader} text text_type_digits-default`}>
+              <h2 className={clsx(styles.detailHeader, 'text text_type_digits-default')}>
                 {orderTitle}
               </h2>
               <OrderInfo />

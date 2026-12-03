@@ -1,5 +1,6 @@
 import { ProfileMenu, OrdersList } from '@components';
 import { Preloader } from '@ui';
+import { clsx } from 'clsx';
 
 import type { ProfileOrdersUIProps } from './type';
 
@@ -12,11 +13,11 @@ export const ProfileOrdersUI = ({
   onRetry,
 }: ProfileOrdersUIProps): React.JSX.Element => (
   <main className={styles.main}>
-    <div className={`mt-30 mr-15 ${styles.menu}`}>
+    <div className={clsx('mt-30 mr-15', styles.menu)}>
       <ProfileMenu />
     </div>
 
-    <div className={`mt-10 ${styles.orders}`}>
+    <div className={clsx('mt-10', styles.orders)}>
       {error && (
         <>
           <p role="alert" className="text text_type_main-default mb-4">

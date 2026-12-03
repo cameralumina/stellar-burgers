@@ -1,18 +1,21 @@
-import { resetPasswordApi } from '@api';
 import { ResetPasswordUI } from '@ui-pages';
 import { useEffect, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 
+import { useDispatch } from '@services/store';
+import { resetPassword } from '@services/thunks/passwordThunks';
+
 import type { SyntheticEvent } from 'react';
 
 export const ResetPassword = (): React.JSX.Element => {
+  const dispatch = useDispatch();
   const navigate = useNavigate();
   const location = useLocation();
   const locationState: unknown = location.state;
 
   const [password, setPassword] = useState('');
   const [token, setToken] = useState('');
-  const [error, setError] = useState<Error | null>(null);
+  const [error, setError] = useState<string>();
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   const handleSubmit = (event: SyntheticEvent): void => {
@@ -22,19 +25,20 @@ export const ResetPassword = (): React.JSX.Element => {
       return;
     }
 
-    setError(null);
+    setError(undefined);
     setIsSubmitting(true);
 
-    void resetPasswordApi({ password, token })
-      .then(() => {
-        localStorage.removeItem('resetPassword');
-
-        void navigate('/login', {
-          replace: true,
-          state: locationState,
-        });
+    void dispatch(resetPassword({ password, token }))
+      .then((action) => {
+        if (resetPassword.fulfilled.match(action)) {
+          void navigate('/login', {
+            replace: true,
+            state: locationState,
+          });
+        } else {
+          setError(action.error.message ?? 'Не удалось изменить пароль');
+        }
       })
-      .catch((err: Error) => setError(err))
       .finally(() => setIsSubmitting(false));
   };
 
@@ -49,7 +53,7 @@ export const ResetPassword = (): React.JSX.Element => {
 
   return (
     <ResetPasswordUI
-      errorText={error?.message}
+      errorText={error}
       password={password}
       token={token}
       setPassword={setPassword}
