@@ -8,6 +8,8 @@ export const Profile = (): React.JSX.Element => {
     email: '',
   };
 
+  const { name, email } = user;
+
   const [formValue, setFormValue] = useState({
     name: user.name,
     email: user.email,
@@ -15,24 +17,25 @@ export const Profile = (): React.JSX.Element => {
   });
 
   useEffect(() => {
-    setFormValue((prevState) => ({
-      ...prevState,
-      name: user?.name || '',
-      email: user?.email || '',
+    setFormValue((previousState) => ({
+      ...previousState,
+      name,
+      email,
     }));
-  }, [user]);
+  }, [name, email]);
 
   const isFormChanged =
-    formValue.name !== user?.name ||
-    formValue.email !== user?.email ||
+    formValue.name !== user.name ||
+    formValue.email !== user.email ||
     !!formValue.password;
 
-  const handleSubmit = (e: SyntheticEvent): void => {
-    e.preventDefault();
+  const handleSubmit = (event: SyntheticEvent): void => {
+    event.preventDefault();
   };
 
-  const handleCancel = (e: SyntheticEvent): void => {
-    e.preventDefault();
+  const handleCancel = (event: SyntheticEvent): void => {
+    event.preventDefault();
+
     setFormValue({
       name: user.name,
       email: user.email,
@@ -40,10 +43,10 @@ export const Profile = (): React.JSX.Element => {
     });
   };
 
-  const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>): void => {
-    setFormValue((prevState) => ({
-      ...prevState,
-      [e.target.name]: e.target.value,
+  const handleInputChange = (event: React.ChangeEvent<HTMLInputElement>): void => {
+    setFormValue((previousState) => ({
+      ...previousState,
+      [event.target.name]: event.target.value,
     }));
   };
 
