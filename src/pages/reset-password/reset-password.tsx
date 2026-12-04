@@ -1,35 +1,59 @@
-import { resetPasswordApi } from '@api';
 import { ResetPasswordUI } from '@ui-pages';
-import { type SyntheticEvent, useEffect, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useEffect, useState } from 'react';
+import { useLocation, useNavigate } from 'react-router-dom';
+
+import { useDispatch } from '@services/store';
+import { resetPassword } from '@services/thunks/passwordThunks';
+
+import type { SyntheticEvent } from 'react';
 
 export const ResetPassword = (): React.JSX.Element => {
+  const dispatch = useDispatch();
   const navigate = useNavigate();
+  const location = useLocation();
+  const locationState: unknown = location.state;
+
   const [password, setPassword] = useState('');
   const [token, setToken] = useState('');
-  const [error, setError] = useState<Error | null>(null);
+  const [error, setError] = useState<string>();
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
-  const handleSubmit = (e: SyntheticEvent): void => {
-    e.preventDefault();
+  const handleSubmit = (event: SyntheticEvent): void => {
+    event.preventDefault();
 
-    setError(null);
-    void resetPasswordApi({ password, token })
-      .then(() => {
-        localStorage.removeItem('resetPassword');
-        void navigate('/login');
+    if (isSubmitting) {
+      return;
+    }
+
+    setError(undefined);
+    setIsSubmitting(true);
+
+    void dispatch(resetPassword({ password, token }))
+      .then((action) => {
+        if (resetPassword.fulfilled.match(action)) {
+          void navigate('/login', {
+            replace: true,
+            state: locationState,
+          });
+        } else {
+          setError(action.error.message ?? 'Не удалось изменить пароль');
+        }
       })
-      .catch((err: Error) => setError(err));
+      .finally(() => setIsSubmitting(false));
   };
 
   useEffect(() => {
     if (!localStorage.getItem('resetPassword')) {
-      void navigate('/forgot-password', { replace: true });
+      void navigate('/forgot-password', {
+        replace: true,
+        state: locationState,
+      });
     }
-  }, [navigate]);
+  }, [navigate, locationState]);
 
   return (
     <ResetPasswordUI
-      errorText={error?.message}
+      errorText={error}
       password={password}
       token={token}
       setPassword={setPassword}

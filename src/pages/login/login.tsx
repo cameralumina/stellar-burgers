@@ -1,17 +1,34 @@
+import { selectIsUserRequestPending, selectLoginError } from '@selectors/userSelectors';
+import { loginUser } from '@slices/userSlice';
 import { LoginUI } from '@ui-pages';
-import { type SyntheticEvent, useState } from 'react';
+import { useState } from 'react';
+
+import { useDispatch, useSelector } from '@services/store';
+
+import type { SyntheticEvent } from 'react';
 
 export const Login = (): React.JSX.Element => {
+  const dispatch = useDispatch();
+
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
 
-  const handleSubmit = (e: SyntheticEvent): void => {
-    e.preventDefault();
+  const loginError = useSelector(selectLoginError);
+  const isUserRequestPending = useSelector(selectIsUserRequestPending);
+
+  const handleSubmit = (event: SyntheticEvent): void => {
+    event.preventDefault();
+
+    if (isUserRequestPending) {
+      return;
+    }
+
+    void dispatch(loginUser({ email, password }));
   };
 
   return (
     <LoginUI
-      errorText=""
+      errorText={loginError ?? undefined}
       email={email}
       setEmail={setEmail}
       password={password}

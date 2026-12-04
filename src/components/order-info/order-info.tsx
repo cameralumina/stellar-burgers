@@ -1,64 +1,99 @@
+import {
+  selectIngredients,
+  selectIngredientsError,
+  selectIngredientsStatus,
+} from '@selectors/ingredientsSelectors';
+import { selectOrderState } from '@selectors/ordersSelectors';
+import { fetchOrderDetails } from '@slices/orderSlice';
 import { Preloader, OrderInfoUI } from '@ui';
-import { useMemo } from 'react';
+import { useEffect, useMemo } from 'react';
+import { useParams } from 'react-router-dom';
+
+import { useDispatch, useSelector } from '@services/store';
 
 import type { TIngredient } from '@utils-types';
 
 export const OrderInfo = (): React.JSX.Element => {
-  /** TODO: взять переменные orderData и ingredients из стора */
-  const orderData = {
-    createdAt: '',
-    ingredients: [],
-    _id: '',
-    status: '',
-    name: '',
-    updatedAt: 'string',
-    number: 0,
-  };
+  const dispatch = useDispatch();
+  const { number } = useParams<{ number: string }>();
+  const orderNumber = Number(number);
+  const isValidNumber = Number.isInteger(orderNumber) && orderNumber > 0;
 
-  const ingredients: TIngredient[] = [];
+  const ingredients = useSelector(selectIngredients);
+  const ingredientsStatus = useSelector(selectIngredientsStatus);
+  const ingredientsError = useSelector(selectIngredientsError);
+  const { orderDetails, requestedNumber, isDetailsLoading, detailsError } =
+    useSelector(selectOrderState);
 
-  /* Готовим данные для отображения */
+  useEffect(() => {
+    if (isValidNumber) {
+      void dispatch(fetchOrderDetails(orderNumber));
+    }
+  }, [dispatch, orderNumber, isValidNumber]);
+
   const orderInfo = useMemo(() => {
-    if (!orderData || !ingredients.length) return null;
+    if (!orderDetails || orderDetails.number !== orderNumber) {
+      return null;
+    }
 
-    const date = new Date(orderData.createdAt);
+    type IngredientsWithCount = Record<string, TIngredient & { count: number }>;
 
-    type TIngredientsWithCount = Record<string, TIngredient & { count: number }>;
-
-    const ingredientsInfo = orderData.ingredients.reduce(
-      (acc: TIngredientsWithCount, item) => {
-        if (!acc[item]) {
-          const ingredient = ingredients.find((ing) => ing._id === item);
-          if (ingredient) {
-            acc[item] = {
-              ...ingredient,
-              count: 1,
-            };
-          }
-        } else {
-          acc[item].count++;
+    const ingredientsInfo = orderDetails.ingredients.reduce(
+      (acc: IngredientsWithCount, ingredientId) => {
+        const ingredient = ingredients.find((item) => item._id === ingredientId);
+        if (!ingredient) {
+          return acc;
         }
-
+        if (acc[ingredientId]) {
+          acc[ingredientId].count += 1;
+        } else {
+          acc[ingredientId] = { ...ingredient, count: 1 };
+        }
         return acc;
       },
       {}
     );
 
     const total = Object.values(ingredientsInfo).reduce(
-      (acc, item) => acc + item.price * item.count,
+      (acc, ingredient) => acc + ingredient.price * ingredient.count,
       0
     );
 
     return {
-      ...orderData,
+      ...orderDetails,
       ingredientsInfo,
-      date,
+      date: new Date(orderDetails.createdAt),
       total,
     };
-  }, [orderData, ingredients]);
+  }, [orderDetails, orderNumber, ingredients]);
 
-  if (!orderInfo) {
+  if (!isValidNumber) {
+    return <p className="text text_type_main-medium">Некорректный номер заказа</p>;
+  }
+
+  if (ingredientsStatus === 'failed') {
+    return (
+      <p role="alert" className="text text_type_main-default">
+        {ingredientsError}
+      </p>
+    );
+  }
+
+  if (
+    ingredientsStatus === 'idle' ||
+    ingredientsStatus === 'loading' ||
+    isDetailsLoading ||
+    requestedNumber !== orderNumber
+  ) {
     return <Preloader />;
+  }
+
+  if (detailsError || !orderInfo) {
+    return (
+      <p role="alert" className="text text_type_main-default">
+        {detailsError ?? 'Заказ не найден'}
+      </p>
+    );
   }
 
   return <OrderInfoUI orderInfo={orderInfo} />;
